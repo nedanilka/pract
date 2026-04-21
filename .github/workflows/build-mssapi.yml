@@ -1,0 +1,31 @@
+name: Build MSAPI (Windows)
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Patch toolset to v143
+        run: |
+          powershell -Command "(Get-Content msapi/src/jni/SAPIImpl.vcxproj) -replace 'v120','v143' | Set-Content msapi/src/jni/SAPIImpl.vcxproj"
+          powershell -Command "(Get-Content msapi/src/jni/ExportConstants.vcxproj) -replace 'v120','v143' | Set-Content msapi/src/jni/ExportConstants.vcxproj"
+
+      - name: Build
+        run: |
+          cd msapi/src/jni
+          msbuild SAPIImpl.sln /p:Configuration=Release /p:Platform=x64
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
